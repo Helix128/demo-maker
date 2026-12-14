@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IA Robot Lab: material del taller | Maker Camp Chile 2026</title>
+  <meta name="description" content="Código, presentaciones y recursos del taller IA Robot Lab: construye tu propio asistente inteligente. Maker Camp Chile 2026, Universidad del Desarrollo.">
+  <meta name="theme-color" content="#18195C">
+  <link rel="preload" href="fonts/baloo2-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Íconos de línea (trazo 2, redondeado). pathLength=1 permite animar el trazado. -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-phone" viewBox="0 0 24 24"><path pathLength="1" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/><path pathLength="1" d="M14.05 2a9 9 0 0 1 8 7.94"/><path pathLength="1" d="M14.05 6A5 5 0 0 1 18 10"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect pathLength="1" x="3" y="4" width="18" height="18" rx="2"/><path pathLength="1" d="M16 2v4M8 2v4M3 10h18"/><path pathLength="1" d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path pathLength="1" d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path pathLength="1" d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path pathLength="1" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect pathLength="1" x="2" y="4" width="20" height="16" rx="2"/><path pathLength="1" d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle pathLength="1" cx="11" cy="11" r="8"/><path pathLength="1" d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path pathLength="1" d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path pathLength="1" d="M19 10v2a7 7 0 0 1-14 0v-2"/><path pathLength="1" d="M12 19v3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-wrap" viewBox="0 0 24 24"><path d="M3 6h18M3 12h15a3 3 0 1 1 0 6h-4"/><path d="m16 16-2 2 2 2"/><path d="M3 18h7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></symbol>
+    <symbol id="i-lunch" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-slides" viewBox="0 0 24 24"><path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-chevrons" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5M7 13l5 5 5-5"/></symbol>
+  </svg>
+
+  <a class="skip" href="#material">Saltar al material</a>
+
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="IA Robot Lab, inicio">
+      <img src="assets/logos/udd.png" alt="Universidad del Desarrollo, Facultad de Ingeniería" width="615" height="240" class="logo-udd">
+      <span class="brand-divider" aria-hidden="true"></span>
+      <img src="assets/logos/makercamp.png" alt="Maker Camp Chile 2026" width="427" height="367" class="logo-mc">
+    </a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title" data-hero>
+      <div class="constellation" aria-hidden="true">
+        <span class="star" style="--x:6%;--y:14%;--d:1.4;--s:3.4rem;--t:0"><span class="float"><svg><use href="#i-phone"/></svg></span></span>
+        <span class="star" style="--x:89%;--y:10%;--d:1;--s:3.6rem;--t:1"><span class="float"><svg><use href="#i-calendar"/></svg></span></span>
+        <span class="star" style="--x:3%;--y:52%;--d:1.8;--s:3rem;--t:2" data-wide><span class="float"><svg><use href="#i-bell"/></svg></span></span>
+        <span class="star" style="--x:93%;--y:46%;--d:1.2;--s:3.8rem;--t:3" data-wide><span class="float"><svg><use href="#i-cloud"/></svg></span></span>
+        <span class="star" style="--x:9%;--y:76%;--d:0.8;--s:3.2rem;--t:4" data-wide><span class="float"><svg><use href="#i-mail"/></svg></span></span>
+        <span class="star" style="--x:86%;--y:74%;--d:1.6;--s:3rem;--t:5" data-wide><span class="float"><svg><use href="#i-search"/></svg></span></span>
+        <span class="star" style="--x:15%;--y:31%;--d:2;--s:2.6rem;--t:6"><span class="float"><svg><use href="#i-mic"/></svg></span></span>
+      </div>
+
+      <div class="hero-inner">
+        <h1 id="hero-title" class="hero-title">
+          <span class="neon">IA Robot Lab:</span>
+          <span class="hero-sub">construye tu propio asistente inteligente</span>
+        </h1>
+
+        <div class="stage">
+          <canvas class="hero-fx" aria-hidden="true" data-hero-fx></canvas>
+          <svg class="orbits" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true">
+            <ellipse cx="600" cy="130" rx="590" ry="105"/>
+            <ellipse cx="600" cy="140" rx="470" ry="78"/>
+            <ellipse cx="600" cy="150" rx="350" ry="52"/>
+          </svg>
+          <div class="robots">
+            <img src="assets/img/hero-robots.webp" width="1280" height="580" alt="Un robot pequeño de ruedas con cara de pantalla y el robot rojo de Maker Camp saludando, rodeados de íconos de neón.">
+          </div>
+        </div>
+
+        <p class="hero-pitch">Tres días para <strong>crear, programar y dar vida</strong> a un robot con IA</p>
+
+        <ul class="pillars" aria-label="Lo que harás en el taller">
+          <li class="pillar"><span class="badge"><svg aria-hidden="true"><use href="#i-users"/></svg></span>Trabaja en equipo</li>
+          <li class="pillar"><span class="badge"><svg aria-hidden="true"><use href="#i-code"/></svg></span>Integra software y hardware</li>
+          <li class="pillar"><span class="badge"><svg aria-hidden="true"><use href="#i-mic"/></svg></span>Interactúa por voz</li>
+        </ul>
+
+        <a class="btn btn-primary btn-lg hero-cta" href="#material" data-hero-cta><svg aria-hidden="true"><use href="#i-code"/></svg><span data-label>Ver material del taller</span></a>
+        <p class="hero-when">15–17 dic · UDD Concepción</p>
+      </div>
+    </section>
+
+    <section id="material" class="material" aria-label="Material por día" tabindex="-1">
+      <div class="daybar">
+        <div class="wrap">
+          <div class="tabs" role="tablist" aria-label="Elige el día" data-tabs>
+            <span class="tab tab-skeleton" aria-hidden="true"></span>
+            <span class="tab tab-skeleton" aria-hidden="true"></span>
+            <span class="tab tab-skeleton" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap" data-app aria-busy="true">
+        <div class="skeleton" aria-hidden="true">
+          <span class="sk sk-title"></span>
+          <span class="sk sk-pill"></span>
+          <span class="sk sk-row"></span>
+          <span class="sk sk-row"></span>
+          <span class="sk sk-row"></span>
+        </div>
+        <p class="sr-only">Cargando el material…</p>
+      </div>
+    </section>
+
+    <section id="recursos" class="recursos" aria-labelledby="recursos-title" hidden data-recursos>
+      <div class="wrap">
+        <h2 id="recursos-title" class="section-title"><svg aria-hidden="true"><use href="#i-tool"/></svg>Recursos para instalar</h2>
+        <p class="section-lead">Todo lo que necesitas para programar tu ESP32 en tu computador.</p>
+        <ul class="res-grid" data-recursos-list></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-logos">
+        <img src="assets/logos/udd.png" alt="Universidad del Desarrollo, Facultad de Ingeniería" width="615" height="240" class="logo-udd" loading="lazy">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <img src="assets/logos/makercamp.png" alt="Maker Camp Chile 2026" width="427" height="367" class="logo-mc" loading="lazy">
+      </div>
+      <p>Maker Camp Chile 2026<br>Universidad del Desarrollo, Facultad de Ingeniería</p>
+    </div>
+  </footer>
+
+  <dialog class="pdf-dialog" aria-labelledby="pdf-title" data-pdf-dialog>
+    <div class="pdf-head">
+      <h2 id="pdf-title" class="pdf-title" data-pdf-title>Presentación</h2>
+      <a class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener" data-pdf-open><svg aria-hidden="true"><use href="#i-external"/></svg>Abrir en otra pestaña</a>
+      <button type="button" class="btn btn-primary btn-sm" data-pdf-close><svg aria-hidden="true"><use href="#i-x"/></svg>Cerrar</button>
+    </div>
+    <iframe class="pdf-frame" title="Vista previa del PDF" data-pdf-frame></iframe>
+  </dialog>
+
+  <p class="sr-only" aria-live="polite" aria-atomic="true" data-announcer></p>
+</body>
+</html>
