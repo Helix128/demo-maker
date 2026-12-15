@@ -283,8 +283,8 @@ function renderDay(id, { showDefaultNotice }) {
       </section>
 
       ${locked ? `<div class="state state-empty state-locked">${icon('calendar', 'state-icon')}
-        <p class="state-title">El material de este día se abre el ${esc(String(dia.nombre || shortDate(files.abre || dia.fecha)).toLowerCase())}</p>
-        <p>Cada día se habilita su material. Mientras tanto, revisa lo de los días anteriores.</p>
+        <p class="state-title">El material de este día se abre a las 19:00 del día anterior</p>
+        <p>Cada día se habilita su material la tarde antes. Mientras tanto, revisa lo de los días anteriores.</p>
       </div>` : ''}
 
       ${groups.blocks.length ? renderBlocks(groups.blocks) : ''}
