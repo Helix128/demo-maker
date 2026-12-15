@@ -556,6 +556,39 @@ a { color: var(--cyan); text-underline-offset: 0.2em; text-decoration-thickness:
 .file-name svg { color: var(--cyan); }
 .file-size { color: var(--text-soft); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 
+/* ---------- Material por bloque ---------- */
+
+.bloques { display: grid; gap: 1.25rem; }
+.bloque-row { display: grid; gap: 1rem; }
+.bloque-row.is-split { grid-template-columns: 1fr 1fr; }
+.bloque {
+  display: grid; gap: 0.9rem; align-content: start;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.bloque-cuerpo { box-shadow: var(--shadow), inset 4px 0 0 var(--red); }
+.bloque-mente { box-shadow: var(--shadow), inset 4px 0 0 var(--cyan); }
+.bloque-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.bloque-hora { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-family: var(--display); font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.bloque-track { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.7rem; border-radius: 99px; font-size: 0.85rem; font-weight: 800; }
+.bloque-track.track-cuerpo { color: #FFE1E1; }
+.bloque-track.track-mente { color: var(--cyan); }
+.bloque-title { flex-basis: 100%; margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.7rem); line-height: 1.15; }
+.bloque-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.bloque .slide-card, .bloque .file-row { background: var(--surface-2); box-shadow: none; }
+.bloque .slide-card { padding: 1rem; }
+.bloque .slide-name { font-size: 1.15rem; }
+.file-kind { margin-left: 0.35rem; padding: 0 0.4rem; border-radius: 6px; background: rgb(255 255 255 / 0.14); font-size: 0.72rem; font-weight: 800; }
+.tab-lock {
+  position: absolute; top: -0.6rem; right: 0.75rem;
+  padding: 0 0.55rem; border-radius: 99px;
+  background: var(--navy); color: var(--text-soft); border: 1px solid var(--line);
+  font-size: 0.72rem; font-weight: 800;
+}
+
 /* ---------- Diálogo PDF ---------- */
 
 .pdf-dialog {
@@ -621,6 +654,8 @@ a { color: var(--cyan); text-underline-offset: 0.2em; text-decoration-thickness:
   .badge svg { width: 1.25rem; height: 1.25rem; }
   .tl { grid-template-columns: 1fr; gap: 0.35rem; padding: 0.9rem 1rem; }
   .split { grid-template-columns: 1fr; }
+  .bloque-row.is-split { grid-template-columns: 1fr; }
+  .tab-lock { right: 50%; transform: translateX(50%); }
   .goal { border-radius: 22px; padding: 0.9rem 1.1rem; font-size: 1.02rem; }
   .tab { flex-direction: column; align-items: center; gap: 0; min-height: 58px; border-radius: 22px; }
   .tab-day { font-size: 1.05rem; }

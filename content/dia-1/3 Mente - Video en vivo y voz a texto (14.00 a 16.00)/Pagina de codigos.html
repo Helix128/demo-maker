@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller de cámara y voz · UDD</title>
+<style>
+:root{color-scheme:light;--ink:#142d29;--muted:#42564e;--paper:#f5f6ed;--line:#baccc2;--accent:#d4f1b6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+header{background:#142d29;color:#fff;padding:3.75rem max(1.25rem,calc((100% - 62rem)/2))}
+header p{max-width:38rem;margin:.75rem 0 1.5rem;color:#e3ece7}
+h1{font-size:clamp(2.3rem,7vw,4.5rem);letter-spacing:-.045em;line-height:1;margin:0}
+h2{font-size:clamp(1.55rem,4vw,2.2rem);line-height:1.15;margin:0 0 1rem}
+nav{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+a{color:inherit;text-underline-offset:.2em}
+nav a{color:var(--accent);font-weight:650}
+main{max-width:64.5rem;margin:auto;padding:0 1.25rem 3rem}
+section{padding:2.5rem 0;border-bottom:1px solid var(--line)}
+ol{padding-left:1.5rem}li{margin:.35rem 0}
+details{margin:.65rem 0;border:1px solid var(--line);border-radius:.55rem;background:#fff}
+summary{padding:.8rem 1rem;cursor:pointer;font-weight:700}
+.code-panel{border-top:1px solid var(--line);padding:0 1rem 1rem}
+.actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+button{padding:.55rem .9rem;border:0;border-radius:.3rem;background:#173b30;color:#fff;font:inherit;font-weight:650;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,a:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #41854a;outline-offset:3px}
+pre{padding:1rem;overflow:auto;max-height:25rem;background:#152c27;color:#f2fbef;border-radius:.35rem;line-height:1.5;tab-size:2}
+code{font-family:ui-monospace,monospace;font-size:.92em}
+.check{margin:1rem 0 0;padding:.65rem .9rem;background:#e1efda;border-left:4px solid #567854}
+[role=status]{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+<h1>Cámara y voz en vivo</h1>
+<p>XIAO ESP32-S3 Sense · Taller UDD · 2 horas</p>
+<nav aria-label="Pasos"><a href="#camara">1. Video</a><a href="#voz">2. Transcripción</a><a href="#python">Ejecutar Python</a><a href="#ayuda">Diagnóstico</a></nav>
+</header>
+<main>
+<section id="camara">
+<h2>1. Abre el video en vivo</h2>
+<ol>
+<li>Conecta el PC a <strong>udd-recicla</strong> y la placa al PC con un cable USB de datos.</li>
+<li>En Arduino IDE, crea un sketch nuevo y guárdalo como <code>TallerSense</code>. Copia el bloque completo y pégalo en el sketch.</li>
+<li>En <code>claveRed</code>, cambia el texto entre comillas por la clave que entregue el docente. Selecciona <strong>XIAO_ESP32S3</strong> y el puerto USB de tu placa. Pulsa <strong>Verificar</strong> y <strong>Subir</strong>.</li>
+<li>Abre el <strong>Monitor serie a 115200</strong>. Si está vacío, pulsa RESET.</li>
+<li>Busca la línea que empieza con <code>ABRIR=</code>. Después de <code>http://</code> verás la <strong>IP de tu placa</strong>. Copia solo los cuatro números separados por puntos, hasta antes de la siguiente barra <code>/</code>.</li>
+<li>En la <strong>barra de direcciones del navegador</strong>, escribe <code>http://TU_IP</code> reemplazando <code>TU_IP</code> por lo que copiaste del Monitor serie. Pulsa <strong>Enter</strong> para abrir el video.</li>
+</ol>
+<details><summary>Arduino · TallerSense.ino con video</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>// ETAPA 1: portal con video en vivo.
+#include &lt;WiFi.h&gt;
+#include &lt;WebServer.h&gt;
+#include &quot;esp_camera.h&quot;
+#include &lt;esp_http_server.h&gt;
+
+// PERSONALIZA: reemplaza solo el texto de la clave con la que indique tu docente.
+const char* nombreRed = &quot;udd-recicla&quot;;
+const char* claveRed = &quot;CLAVE_INDICADA_POR_EL_DOCENTE&quot;;
+WebServer servidor(80);
+
+// PERSONALIZA la página: edita el título o los colores entre R&quot;portal( y )portal&quot;.
+const char PAGINA[] PROGMEM = R&quot;portal(
+&lt;!doctype html&gt;
+&lt;html lang=&quot;es&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;!-- PERSONALIZA: cambia el título de la pestaña y el encabezado h1. --&gt;
+&lt;title&gt;Cámara y voz · Taller Sense&lt;/title&gt;
+&lt;style&gt;
+/* PERSONALIZA: fondo y color de texto de la página. Usa buen contraste. */
+:root{color-scheme:dark;font:18px system-ui;background:#101d22;color:#f7f9f5}
+body{max-width:1100px;margin:3rem auto;padding:0 1.5rem}
+h1{font-size:clamp(2rem,5vw,3.8rem);margin-bottom:.5rem}
+main{max-width:800px}
+section{border-top:1px solid #587076}
+img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#071213}
+img:not([src]){visibility:hidden}
+p{color:#c6d8da}
+&lt;/style&gt;
+&lt;h1&gt;Video del equipo&lt;/h1&gt;
+&lt;p&gt;Portal local de la XIAO ESP32-S3 Sense · udd-recicla&lt;/p&gt;
+&lt;main&gt;
+&lt;section&gt;
+&lt;h2&gt;Video en vivo&lt;/h2&gt;
+&lt;p id=&quot;estado-camara&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+&lt;img id=&quot;foto&quot; alt=&quot;Imagen de la cámara de la placa&quot;&gt;
+&lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+// MJPEG es una sola conexión de video. El navegador recibe fotogramas continuamente.
+const video = document.querySelector(&quot;#foto&quot;);
+const estadoVideo = document.querySelector(&quot;#estado-camara&quot;);
+video.addEventListener(&quot;error&quot;, () =&gt; {
+  estadoVideo.textContent = &quot;No se pudo abrir el video. Si hay otra pestaña con la cámara, ciérrala y recarga.&quot;;
+});
+const urlVideo = new URL(&quot;/video&quot;, window.location.href);
+urlVideo.port = &quot;81&quot;;
+video.src = urlVideo.href;
+&lt;/script&gt;
+)portal&quot;;
+bool camaraLista = false;
+
+bool iniciarCamara() {
+  camera_config_t config = {};
+  // Pines internos de la XIAO ESP32-S3 Sense. Conserva estas conexiones.
+  config.pin_d0 = 15;
+  config.pin_d1 = 17;
+  config.pin_d2 = 18;
+  config.pin_d3 = 16;
+  config.pin_d4 = 14;
+  config.pin_d5 = 12;
+  config.pin_d6 = 11;
+  config.pin_d7 = 48;
+  config.pin_xclk = 10;
+  config.pin_pclk = 13;
+  config.pin_vsync = 38;
+  config.pin_href = 47;
+  config.pin_sccb_sda = 40;
+  config.pin_sccb_scl = 39;
+  config.pin_pwdn = -1;
+  config.pin_reset = -1;
+  config.ledc_timer = LEDC_TIMER_0;
+  config.ledc_channel = LEDC_CHANNEL_0;
+  config.xclk_freq_hz = 20000000;
+  config.pixel_format = PIXFORMAT_JPEG;
+  // PERSONALIZA: QVGA es 320 × 240. Puedes probar FRAMESIZE_VGA con PSRAM activa.
+  // Un valor JPEG menor mejora la calidad y aumenta el tamaño de la imagen.
+  config.frame_size = FRAMESIZE_QVGA;
+  config.jpeg_quality = 14;
+  const bool conPSRAM = psramFound();
+  config.fb_count = conPSRAM ? 2 : 1;
+  config.fb_location = conPSRAM ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
+  config.grab_mode = conPSRAM ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY;
+  return esp_camera_init(&amp;config) == ESP_OK;
+}
+
+// Puerto 81: video. Puerto 80: página del taller.
+esp_err_t transmitirVideo(httpd_req_t* peticion) {
+  if (!camaraLista) {
+    return httpd_resp_send_err(peticion, HTTPD_500_INTERNAL_SERVER_ERROR, &quot;Camara no disponible&quot;);
+  }
+
+  esp_err_t envio = httpd_resp_set_type(peticion, &quot;multipart/x-mixed-replace; boundary=senseframe&quot;);
+  if (envio != ESP_OK) return envio;
+  httpd_resp_set_hdr(peticion, &quot;Cache-Control&quot;, &quot;no-store&quot;);
+
+  const char separador[] = &quot;\r\n--senseframe\r\n&quot;;
+  while (true) {
+    camera_fb_t* fotograma = esp_camera_fb_get();
+    if (!fotograma) return ESP_FAIL;
+
+    char cabecera[96];
+    int longitud = snprintf(cabecera, sizeof(cabecera),
+                            &quot;Content-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n&quot;,
+                            static_cast&lt;unsigned&gt;(fotograma-&gt;len));
+
+    envio = httpd_resp_send_chunk(peticion, separador, sizeof(separador) - 1);
+    if (envio == ESP_OK) envio = httpd_resp_send_chunk(peticion, cabecera, longitud);
+    if (envio == ESP_OK) {
+      envio = httpd_resp_send_chunk(peticion, reinterpret_cast&lt;const char*&gt;(fotograma-&gt;buf),
+                                   fotograma-&gt;len);
+    }
+    esp_camera_fb_return(fotograma);
+    if (envio != ESP_OK) return envio;  // El navegador cerró la conexión.
+
+    // PERSONALIZA: subir esta pausa baja la tasa de fotogramas y el tráfico Wi-Fi.
+    delay(45);
+  }
+}
+
+bool iniciarServidorVideo() {
+  httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+  config.server_port = 81;
+  config.max_open_sockets = 2;
+  config.send_wait_timeout = 3;
+  config.recv_wait_timeout = 3;
+
+  httpd_handle_t video = nullptr;
+  if (httpd_start(&amp;video, &amp;config) != ESP_OK) return false;
+
+  httpd_uri_t ruta = {};
+  ruta.uri = &quot;/video&quot;;
+  ruta.method = HTTP_GET;
+  ruta.handler = transmitirVideo;
+  if (httpd_register_uri_handler(video, &amp;ruta) == ESP_OK) return true;
+  httpd_stop(video);
+  return false;
+}
+
+
+void mostrarPortal() {
+  servidor.sendHeader(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+  servidor.send_P(200, &quot;text/html; charset=utf-8&quot;, PAGINA);
+}
+
+// Arduino ejecuta setup() al encender o reiniciar.
+void setup() {
+  Serial.begin(115200);
+  if (strcmp(claveRed, &quot;CLAVE_INDICADA_POR_EL_DOCENTE&quot;) == 0) {
+    Serial.println(&quot;Completa claveRed con la clave Wi-Fi indicada por el docente.&quot;);
+    return;
+  }
+  camaraLista = iniciarCamara();
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(nombreRed, claveRed);
+  Serial.printf(&quot;Conectando a %s...\n&quot;, nombreRed);
+
+  servidor.on(&quot;/&quot;, HTTP_GET, mostrarPortal);
+
+}
+
+// Arduino repite loop(). Muestra la dirección cuando la red asigna una IP.
+void loop() {
+  static IPAddress ipAnterior;
+  static bool servidorIniciado = false;
+  if (WiFi.status() == WL_CONNECTED) {
+    const IPAddress ip = WiFi.localIP();
+    if (!servidorIniciado) {
+      servidor.begin();
+      if (!iniciarServidorVideo()) Serial.println(&quot;No se pudo iniciar el video en el puerto 81.&quot;);
+      servidorIniciado = true;
+    }
+    if (ip != ipAnterior) {
+      ipAnterior = ip;
+      Serial.printf(&quot;ABRIR=http://%s/ | Camara: %s\n&quot;,
+                    ip.toString().c_str(), camaraLista ? &quot;OK&quot; : &quot;ERROR&quot;);
+    }
+    servidor.handleClient();
+  } else {
+    ipAnterior = IPAddress();
+    static unsigned long ultimoAviso = 0;
+    if (millis() - ultimoAviso &gt;= 10000) {
+      ultimoAviso = millis();
+      Serial.println(&quot;Esperando udd-recicla. Revisa el nombre de la red, la clave y la cobertura de 2.4 GHz.&quot;);
+    }
+  }
+  delay(2);
+}
+</code></pre></div></details>
+<p class="check"><strong>Comprobación.</strong> Mueve un objeto frente a la lente. Debes verlo moverse en el video de tu propia placa. Mantén una sola pestaña de video abierta.</p>
+</section>
+<section id="voz">
+<h2>2. Añade el micrófono y la transcripción</h2>
+<ol>
+<li>Reemplaza el sketch completo con el bloque nuevo. Escribe otra vez la clave en <code>claveRed</code> y vuelve a subirlo.</li>
+<li>Lee de nuevo <code>ABRIR=</code> en el Monitor serie. Usa la IP de tu placa, porque la red podría haberle asignado otra.</li>
+<li>Guarda <code>transcriptor.py</code> y <code>requirements.txt</code> en la misma carpeta. Sigue las instrucciones de Python para tu sistema.</li>
+<li>Cuando Terminal diga <strong>Portal conectado. Esperando que actives la escucha.</strong>, recarga la dirección de tu placa y pulsa <strong>Iniciar escucha</strong>. Habla cerca del micrófono de la placa cuando diga <strong>Micrófono activo</strong>.</li>
+</ol>
+<details><summary>Arduino · TallerSense.ino con video y micrófono</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>// ETAPA 2: portal con cámara y transcripción.
+#include &lt;WiFi.h&gt;
+#include &lt;esp_random.h&gt;
+#include &lt;atomic&gt;
+#include &lt;WebServer.h&gt;
+#include &lt;ESP_I2S.h&gt;
+#include &quot;esp_camera.h&quot;
+#include &lt;esp_http_server.h&gt;
+
+// PERSONALIZA: reemplaza solo el texto de la clave con la que indique tu docente.
+const char* nombreRed = &quot;udd-recicla&quot;;
+const char* claveRed = &quot;CLAVE_INDICADA_POR_EL_DOCENTE&quot;;
+const int frecuencia = 16000;
+WebServer servidor(80);
+
+// PERSONALIZA la página: edita el título o los colores entre R&quot;portal( y )portal&quot;.
+const char PAGINA[] PROGMEM = R&quot;portal(
+&lt;!doctype html&gt;
+&lt;html lang=&quot;es&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;!-- PERSONALIZA: cambia el título de la pestaña y el encabezado h1. --&gt;
+&lt;title&gt;Cámara y voz · Taller Sense&lt;/title&gt;
+&lt;style&gt;
+/* PERSONALIZA: fondo y color de texto de la página. Usa buen contraste. */
+:root{color-scheme:dark;font:18px system-ui;background:#101d22;color:#f7f9f5}
+body{max-width:1100px;margin:3rem auto;padding:0 1.5rem}
+h1{font-size:clamp(2rem,5vw,3.8rem);margin-bottom:.5rem}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:2rem}
+@media(max-width:700px){main{grid-template-columns:1fr}}
+button{font:inherit;background:#b7f1ce;color:#102820;padding:.6rem 1rem;border:0;border-radius:.4rem}
+button:disabled{opacity:.65}
+#texto{overflow-wrap:anywhere;white-space:pre-line}
+section{border-top:1px solid #587076}
+img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#071213}
+img:not([src]){visibility:hidden}
+p{color:#c6d8da}
+&lt;/style&gt;
+&lt;h1&gt;Cámara y voz&lt;/h1&gt;
+&lt;p&gt;Portal local de la XIAO ESP32-S3 Sense · udd-recicla&lt;/p&gt;
+&lt;main&gt;
+&lt;section&gt;
+&lt;h2&gt;Video en vivo&lt;/h2&gt;
+&lt;p id=&quot;estado-camara&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+&lt;img id=&quot;foto&quot; alt=&quot;Imagen de la cámara de la placa&quot;&gt;
+&lt;/section&gt;
+&lt;section&gt;
+&lt;h2&gt;Transcripción&lt;/h2&gt;
+&lt;p id=&quot;aviso&quot; role=&quot;status&quot;&gt;Inicia transcriptor.py en el PC de este equipo.&lt;/p&gt;
+&lt;button id=&quot;grabar&quot; disabled&gt;&lt;/button&gt;
+&lt;p id=&quot;texto&quot; aria-label=&quot;Transcripción&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
+&lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+// MJPEG es una sola conexión de video. El navegador recibe fotogramas continuamente.
+const video = document.querySelector(&quot;#foto&quot;);
+const estadoVideo = document.querySelector(&quot;#estado-camara&quot;);
+video.addEventListener(&quot;error&quot;, () =&gt; {
+  estadoVideo.textContent = &quot;No se pudo abrir el video. Si hay otra pestaña con la cámara, ciérrala y recarga.&quot;;
+});
+const urlVideo = new URL(&quot;/video&quot;, window.location.href);
+urlVideo.port = &quot;81&quot;;
+video.src = urlVideo.href;
+const boton = document.querySelector(&quot;#grabar&quot;);
+const aviso = document.querySelector(&quot;#aviso&quot;);
+const texto = document.querySelector(&quot;#texto&quot;);
+const mensajes = [
+  &quot;Inicia transcriptor.py en el PC de este equipo.&quot;,
+  &quot;Listo para escuchar. El texto se agrega por bloques de unos 5 segundos.&quot;,
+  &quot;Abriendo el micrófono…&quot;,
+  &quot;Micrófono activo. Puedes hablar.&quot;,
+  &quot;Micrófono detenido. Procesando el audio pendiente…&quot;,
+  &quot;Escucha detenida.&quot;,
+  &quot;Se interrumpió la transcripción. Revisa la terminal.&quot;
+];
+let estado = 0;
+let cambiando = false;
+let revision = 0;
+let ultimoTexto = &quot;&quot;;
+let errorAccion = &quot;&quot;;
+boton.textContent = &quot;Iniciar escucha&quot;;
+
+async function pedir(ruta, opciones = {}) {
+  const respuesta = await fetch(ruta, {cache: &quot;no-store&quot;, ...opciones});
+  if (!respuesta.ok) throw new Error(await respuesta.text());
+  return respuesta;
+}
+
+async function vigilar() {
+  const lectura = revision;
+  try {
+    const cuerpo = await (await pedir(&quot;/estado-voz&quot;)).text();
+    if (lectura === revision &amp;&amp; !cambiando) {
+      const corte = cuerpo.indexOf(&quot;\n&quot;);
+      estado = Number(cuerpo.slice(0, corte));
+      aviso.textContent = errorAccion || mensajes[estado];
+      const nuevoTexto = cuerpo.slice(corte + 1);
+      if (nuevoTexto !== ultimoTexto) {
+        texto.textContent = nuevoTexto;
+        ultimoTexto = nuevoTexto;
+      }
+      boton.textContent = estado === 2 || estado === 3 ? &quot;Detener escucha&quot; : &quot;Iniciar escucha&quot;;
+      boton.disabled = estado === 0 || estado === 4;
+    }
+  } catch {
+    if (lectura === revision &amp;&amp; !cambiando) {
+      aviso.textContent = &quot;Se perdió la conexión con la placa.&quot;;
+      boton.disabled = true;
+    }
+  } finally {
+    setTimeout(vigilar, 600);
+  }
+}
+
+boton.addEventListener(&quot;click&quot;, async () =&gt; {
+  cambiando = true;
+  revision++;
+  boton.disabled = true;
+  errorAccion = &quot;&quot;;
+  try {
+    const ruta = estado === 2 || estado === 3 ? &quot;/detener&quot; : &quot;/escuchar&quot;;
+    await pedir(ruta, {method: &quot;POST&quot;});
+  } catch (error) {
+    errorAccion = error.message;
+    aviso.textContent = errorAccion;
+  } finally {
+    cambiando = false;
+  }
+});
+
+vigilar();
+&lt;/script&gt;
+)portal&quot;;
+I2SClass microfono;
+bool camaraLista = false;
+
+bool iniciarCamara() {
+  camera_config_t config = {};
+  // Pines internos de la XIAO ESP32-S3 Sense. Conserva estas conexiones.
+  config.pin_d0 = 15;
+  config.pin_d1 = 17;
+  config.pin_d2 = 18;
+  config.pin_d3 = 16;
+  config.pin_d4 = 14;
+  config.pin_d5 = 12;
+  config.pin_d6 = 11;
+  config.pin_d7 = 48;
+  config.pin_xclk = 10;
+  config.pin_pclk = 13;
+  config.pin_vsync = 38;
+  config.pin_href = 47;
+  config.pin_sccb_sda = 40;
+  config.pin_sccb_scl = 39;
+  config.pin_pwdn = -1;
+  config.pin_reset = -1;
+  config.ledc_timer = LEDC_TIMER_0;
+  config.ledc_channel = LEDC_CHANNEL_0;
+  config.xclk_freq_hz = 20000000;
+  config.pixel_format = PIXFORMAT_JPEG;
+  // PERSONALIZA: QVGA es 320 × 240. Puedes probar FRAMESIZE_VGA con PSRAM activa.
+  // Un valor JPEG menor mejora la calidad y aumenta el tamaño de la imagen.
+  config.frame_size = FRAMESIZE_QVGA;
+  config.jpeg_quality = 14;
+  const bool conPSRAM = psramFound();
+  config.fb_count = conPSRAM ? 2 : 1;
+  config.fb_location = conPSRAM ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
+  config.grab_mode = conPSRAM ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY;
+  return esp_camera_init(&amp;config) == ESP_OK;
+}
+
+// Puerto 81: video. Puerto 80: página y, en la etapa 2, control del micrófono.
+// El servidor de video tiene su propia tarea, así que la grabación no lo bloquea.
+esp_err_t transmitirVideo(httpd_req_t* peticion) {
+  if (!camaraLista) {
+    return httpd_resp_send_err(peticion, HTTPD_500_INTERNAL_SERVER_ERROR, &quot;Camara no disponible&quot;);
+  }
+
+  esp_err_t envio = httpd_resp_set_type(peticion, &quot;multipart/x-mixed-replace; boundary=senseframe&quot;);
+  if (envio != ESP_OK) return envio;
+  httpd_resp_set_hdr(peticion, &quot;Cache-Control&quot;, &quot;no-store&quot;);
+
+  const char separador[] = &quot;\r\n--senseframe\r\n&quot;;
+  while (true) {
+    camera_fb_t* fotograma = esp_camera_fb_get();
+    if (!fotograma) return ESP_FAIL;
+
+    char cabecera[96];
+    int longitud = snprintf(cabecera, sizeof(cabecera),
+                            &quot;Content-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n&quot;,
+                            static_cast&lt;unsigned&gt;(fotograma-&gt;len));
+
+    envio = httpd_resp_send_chunk(peticion, separador, sizeof(separador) - 1);
+    if (envio == ESP_OK) envio = httpd_resp_send_chunk(peticion, cabecera, longitud);
+    if (envio == ESP_OK) {
+      envio = httpd_resp_send_chunk(peticion, reinterpret_cast&lt;const char*&gt;(fotograma-&gt;buf),
+                                   fotograma-&gt;len);
+    }
+    esp_camera_fb_return(fotograma);
+    if (envio != ESP_OK) return envio;  // El navegador cerró la conexión.
+
+    // PERSONALIZA: subir esta pausa baja la tasa de fotogramas y el tráfico Wi-Fi.
+    delay(45);
+  }
+}
+
+bool iniciarServidorVideo() {
+  httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+  config.server_port = 81;
+  config.max_open_sockets = 2;
+  config.send_wait_timeout = 3;
+  config.recv_wait_timeout = 3;
+
+  httpd_handle_t video = nullptr;
+  if (httpd_start(&amp;video, &amp;config) != ESP_OK) return false;
+
+  httpd_uri_t ruta = {};
+  ruta.uri = &quot;/video&quot;;
+  ruta.method = HTTP_GET;
+  ruta.handler = transmitirVideo;
+  if (httpd_register_uri_handler(video, &amp;ruta) == ESP_OK) return true;
+  httpd_stop(video);
+  return false;
+}
+
+
+// La tarea del micrófono y el servidor de la página comparten estos valores.
+enum EstadoVoz { SIN_PC, DISPONIBLE, SOLICITADO, ESCUCHANDO, PROCESANDO, DETENIDO, ERROR_VOZ };
+std::atomic&lt;EstadoVoz&gt; estadoVoz{SIN_PC};
+std::atomic&lt;uint32_t&gt; sesionVoz{0};
+std::atomic&lt;unsigned long&gt; ultimaActividad{0};
+unsigned long ultimoContacto = 0;
+bool huboContacto = false;
+String transcripcion;
+
+bool transcriptorListo() {
+  return huboContacto &amp;&amp; millis() - ultimoContacto &lt; 3500;
+}
+
+uint32_t idSolicitado() {
+  return strtoul(servidor.arg(&quot;id&quot;).c_str(), nullptr, 16);
+}
+
+void iniciarEscucha() {
+  if (!transcriptorListo()) {
+    servidor.send(503, &quot;text/plain; charset=utf-8&quot;, &quot;Inicia transcriptor.py en tu PC.&quot;);
+    return;
+  }
+  EstadoVoz estado = estadoVoz.load();
+  if (estado == SOLICITADO || estado == ESCUCHANDO || estado == PROCESANDO) {
+    servidor.send(409, &quot;text/plain; charset=utf-8&quot;, &quot;La sesión anterior sigue activa.&quot;);
+    return;
+  }
+  const uint32_t id = esp_random();
+  sesionVoz.store(id ? id : 1);
+  transcripcion = &quot;&quot;;
+  ultimaActividad.store(millis());
+  estadoVoz.store(SOLICITADO);
+  servidor.send(204);
+}
+
+void detenerEscucha() {
+  EstadoVoz esperado = ESCUCHANDO;
+  if (estadoVoz.compare_exchange_strong(esperado, PROCESANDO)) {
+    ultimaActividad.store(millis());
+  } else if (esperado == SOLICITADO) {
+    estadoVoz.compare_exchange_strong(esperado, DETENIDO);
+    if (esperado == ESCUCHANDO &amp;&amp; estadoVoz.compare_exchange_strong(esperado, PROCESANDO)) {
+      ultimaActividad.store(millis());
+    }
+  }
+  servidor.send(204);
+}
+
+void consultarTrabajo() {
+  huboContacto = true;
+  ultimoContacto = millis();
+  servidor.sendHeader(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+  if (estadoVoz.load() == SOLICITADO) servidor.send(200, &quot;text/plain&quot;, String(sesionVoz.load(), HEX));
+  else servidor.send(204);
+}
+
+void agregarTexto() {
+  const EstadoVoz estado = estadoVoz.load();
+  if (idSolicitado() != sesionVoz.load() || (estado != ESCUCHANDO &amp;&amp; estado != PROCESANDO)) {
+    servidor.send(409, &quot;text/plain&quot;, &quot;Sesion vencida&quot;);
+    return;
+  }
+  String linea = servidor.arg(&quot;texto&quot;);
+  if (linea.length() &gt; 1536) {
+    servidor.send(413, &quot;text/plain&quot;, &quot;Bloque de texto muy largo&quot;);
+    return;
+  }
+  if (linea.length()) {
+    if (transcripcion.length()) transcripcion += &#x27;\n&#x27;;
+    transcripcion += linea;
+    // Solo conservamos el texto reciente en la RAM de la placa.
+    if (transcripcion.length() &gt; 12000) {
+      int corte = transcripcion.indexOf(&#x27;\n&#x27;, transcripcion.length() - 10000);
+      if (corte &gt;= 0) transcripcion.remove(0, corte + 1);
+    }
+  }
+  ultimaActividad.store(millis());
+  servidor.send(204);
+}
+
+void cerrarSesion() {
+  if (idSolicitado() != sesionVoz.load() || !sesionVoz.load()) {
+    servidor.send(409, &quot;text/plain&quot;, &quot;Sesion vencida&quot;);
+    return;
+  }
+  huboContacto = true;
+  ultimoContacto = millis();
+  estadoVoz.store(servidor.arg(&quot;error&quot;) == &quot;1&quot; ? ERROR_VOZ : DETENIDO);
+  servidor.send(204);
+}
+
+void mostrarEstadoVoz() {
+  EstadoVoz estado = estadoVoz.load();
+  if ((estado == SOLICITADO || estado == PROCESANDO) &amp;&amp; millis() - ultimaActividad.load() &gt; 90000) {
+    estadoVoz.compare_exchange_strong(estado, ERROR_VOZ);
+    estado = estadoVoz.load();
+  }
+  if (estado == SIN_PC || estado == DISPONIBLE || estado == DETENIDO || estado == ERROR_VOZ) {
+    if (!transcriptorListo()) estado = SIN_PC;
+    else if (estado == SIN_PC) estado = DISPONIBLE;
+  }
+  servidor.sendHeader(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+  servidor.send(200, &quot;text/plain; charset=utf-8&quot;, String(estado) + &quot;\n&quot; + transcripcion);
+}
+
+// Puerto 82: una conexión de audio PCM continuo para el transcriptor del PC.
+esp_err_t transmitirAudio(httpd_req_t* peticion) {
+  char consulta[40] = {};
+  char identificador[16] = {};
+  if (httpd_req_get_url_query_str(peticion, consulta, sizeof(consulta)) != ESP_OK ||
+      httpd_query_key_value(consulta, &quot;id&quot;, identificador, sizeof(identificador)) != ESP_OK ||
+      strtoul(identificador, nullptr, 16) != sesionVoz.load()) {
+    return httpd_resp_send_err(peticion, HTTPD_400_BAD_REQUEST, &quot;Sesion invalida&quot;);
+  }
+
+  EstadoVoz solicitado = SOLICITADO;
+  if (!estadoVoz.compare_exchange_strong(solicitado, ESCUCHANDO)) {
+    return httpd_resp_send_err(peticion, HTTPD_400_BAD_REQUEST, &quot;Sesion no disponible&quot;);
+  }
+
+  // Reloj PDM en GPIO42 y datos en GPIO41. Conserva los pines internos del módulo.
+  microfono.setPinsPdmRx(42, 41);
+  if (!microfono.begin(I2S_MODE_PDM_RX, frecuencia, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
+    estadoVoz.store(ERROR_VOZ);
+    return httpd_resp_send_err(peticion, HTTPD_500_INTERNAL_SERVER_ERROR, &quot;Microfono no disponible&quot;);
+  }
+
+  esp_err_t envio = httpd_resp_set_type(peticion, &quot;application/octet-stream&quot;);
+  char bloque[1024];
+  while (envio == ESP_OK &amp;&amp; estadoVoz.load() == ESCUCHANDO) {
+    const size_t n = microfono.readBytes(bloque, sizeof(bloque));
+    if (!n) {
+      envio = ESP_FAIL;
+      break;
+    }
+    envio = httpd_resp_send_chunk(peticion, bloque, n);
+  }
+  microfono.end();
+  if (envio == ESP_OK) envio = httpd_resp_send_chunk(peticion, nullptr, 0);
+  if (envio != ESP_OK) estadoVoz.store(ERROR_VOZ);
+  return envio;
+}
+
+bool iniciarServidorAudio() {
+  httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+  config.server_port = 82;
+  config.ctrl_port++;
+  config.max_open_sockets = 2;
+  config.send_wait_timeout = 3;
+
+  httpd_handle_t audio = nullptr;
+  if (httpd_start(&amp;audio, &amp;config) != ESP_OK) return false;
+  httpd_uri_t ruta = {};
+  ruta.uri = &quot;/audio&quot;;
+  ruta.method = HTTP_GET;
+  ruta.handler = transmitirAudio;
+  if (httpd_register_uri_handler(audio, &amp;ruta) == ESP_OK) return true;
+  httpd_stop(audio);
+  return false;
+}
+
+void mostrarPortal() {
+  servidor.sendHeader(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+  servidor.send_P(200, &quot;text/html; charset=utf-8&quot;, PAGINA);
+}
+
+// Arduino ejecuta setup() al encender o reiniciar.
+void setup() {
+  Serial.begin(115200);
+  if (strcmp(claveRed, &quot;CLAVE_INDICADA_POR_EL_DOCENTE&quot;) == 0) {
+    Serial.println(&quot;Completa claveRed con la clave Wi-Fi indicada por el docente.&quot;);
+    return;
+  }
+  camaraLista = iniciarCamara();
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(nombreRed, claveRed);
+  Serial.printf(&quot;Conectando a %s...\n&quot;, nombreRed);
+
+  servidor.on(&quot;/&quot;, HTTP_GET, mostrarPortal);
+
+  servidor.on(&quot;/estado-voz&quot;, HTTP_GET, mostrarEstadoVoz);
+  servidor.on(&quot;/escuchar&quot;, HTTP_POST, iniciarEscucha);
+  servidor.on(&quot;/detener&quot;, HTTP_POST, detenerEscucha);
+  servidor.on(&quot;/trabajo&quot;, HTTP_GET, consultarTrabajo);
+  servidor.on(&quot;/texto&quot;, HTTP_POST, agregarTexto);
+  servidor.on(&quot;/fin&quot;, HTTP_POST, cerrarSesion);
+}
+
+// Arduino repite loop(). Muestra la dirección cuando la red asigna una IP.
+void loop() {
+  static IPAddress ipAnterior;
+  static bool servidorIniciado = false;
+  if (WiFi.status() == WL_CONNECTED) {
+    const IPAddress ip = WiFi.localIP();
+    if (!servidorIniciado) {
+      servidor.begin();
+      if (!iniciarServidorVideo()) Serial.println(&quot;No se pudo iniciar el video en el puerto 81.&quot;);
+      if (!iniciarServidorAudio()) Serial.println(&quot;No se pudo iniciar el audio en el puerto 82.&quot;);
+      servidorIniciado = true;
+    }
+    if (ip != ipAnterior) {
+      ipAnterior = ip;
+      Serial.printf(&quot;ABRIR=http://%s/ | Camara: %s\n&quot;,
+                    ip.toString().c_str(), camaraLista ? &quot;OK&quot; : &quot;ERROR&quot;);
+    }
+    servidor.handleClient();
+  } else {
+    ipAnterior = IPAddress();
+    static unsigned long ultimoAviso = 0;
+    if (millis() - ultimoAviso &gt;= 10000) {
+      ultimoAviso = millis();
+      Serial.println(&quot;Esperando udd-recicla. Revisa el nombre de la red, la clave y la cobertura de 2.4 GHz.&quot;);
+    }
+  }
+  delay(2);
+}
+</code></pre></div></details><details><summary>Python · transcriptor.py</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>&quot;&quot;&quot;Recibe audio continuo de la placa y publica texto mientras el micrófono está activo.&quot;&quot;&quot;
+import argparse
+from pathlib import Path
+import wave
+from queue import Empty, Queue
+from threading import Event, Thread
+from ipaddress import IPv4Address
+from time import sleep
+from urllib.error import HTTPError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import ProxyHandler, Request, build_opener
+
+import numpy as np
+
+HTTP = build_opener(ProxyHandler({}))
+# PERSONALIZA: &quot;es&quot; para español o &quot;en&quot; para inglés.
+IDIOMA = &quot;es&quot;
+# PERSONALIZA: &quot;tiny&quot; es el predeterminado. Usa --modelo base para comparar.
+MODELO = &quot;tiny&quot;
+
+
+def pedir(placa, ruta, campos=None, timeout=8):
+    cuerpo = urlencode(campos).encode() if campos is not None else None
+    with HTTP.open(Request(placa + ruta, data=cuerpo), timeout=timeout) as respuesta:
+        return respuesta.read()
+
+
+# PERSONALIZA: un bloque más corto actualiza antes, pero corta más frases.
+SEGUNDOS_POR_BLOQUE = 5
+FRECUENCIA = 16000
+BYTES_POR_MUESTRA = 2
+# Omite audio prácticamente nulo después de retirar el desplazamiento DC.
+RMS_MINIMO = 0.002
+
+
+def leer_audio(placa, turno, bloques, terminado, cancelar, errores):
+    host = urlsplit(placa).hostname
+    ruta = f&quot;http://{host}:82/audio?&quot; + urlencode({&quot;id&quot;: turno})
+    tamano = SEGUNDOS_POR_BLOQUE * FRECUENCIA * BYTES_POR_MUESTRA
+    try:
+        with HTTP.open(ruta, timeout=8) as respuesta:
+            while not cancelar.is_set():
+                datos = respuesta.read(tamano)
+                if not datos:
+                    break
+                # Si el PC se atrasa por un periodo largo, avisamos sin descartar audio.
+                bloques.put(datos, timeout=3)
+    except HTTPError as error:
+        # Si se detuvo antes de abrir el audio, la placa ya cerró esa sesión.
+        if error.code != 400 and not cancelar.is_set():
+            errores.append(error)
+    except Exception as error:
+        if not cancelar.is_set():
+            errores.append(error)
+    finally:
+        terminado.set()
+
+
+def convertir_muestras(pcm):
+    # La placa envía PCM mono de 16 bits a 16 kHz. Whisper acepta un arreglo
+    # float32 a esa frecuencia, así que podemos omitir la lectura de archivos.
+    longitud = len(pcm) - len(pcm) % BYTES_POR_MUESTRA
+    muestras = np.frombuffer(pcm[:longitud], dtype=&quot;&lt;i2&quot;).astype(np.float32)
+    if muestras.size:
+        muestras -= muestras.mean()
+    return muestras / np.float32(32768)
+
+
+def preparar_voz(muestras):
+    # Atenúa el ruido de baja frecuencia y da margen a una voz suave.
+    frecuencias = np.fft.rfftfreq(muestras.size, d=1 / FRECUENCIA)
+    respuesta = frecuencias / np.hypot(frecuencias, 80)
+    filtradas = np.fft.irfft(np.fft.rfft(muestras) * respuesta, n=muestras.size)
+    pico = float(np.max(np.abs(filtradas)))
+    ganancia = min(12, 0.75 / pico) if pico else 1
+    return (filtradas * ganancia).astype(np.float32)
+
+
+def guardar_muestra(ruta, pcm):
+    # Guardamos el PCM original, antes de aplicar cualquier corrección.
+    with ruta.open(&quot;xb&quot;) as archivo, wave.open(archivo, &quot;wb&quot;) as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(BYTES_POR_MUESTRA)
+        wav.setframerate(FRECUENCIA)
+        wav.writeframes(pcm)
+
+
+def atender(placa, modelo, turno, muestra_audio=None):
+    bloques = Queue(maxsize=12)
+    terminado = Event()
+    cancelar = Event()
+    errores = []
+    lector = Thread(target=leer_audio,
+                   args=(placa, turno, bloques, terminado, cancelar, errores),
+                   daemon=True)
+    lector.start()
+    error_sesion = False
+    captura = bytearray()
+    limite_muestra = 10 * FRECUENCIA * BYTES_POR_MUESTRA
+    try:
+        while not terminado.is_set() or not bloques.empty():
+            try:
+                datos = bloques.get(timeout=0.2)
+            except Empty:
+                continue
+            if muestra_audio is not None and len(captura) &lt; limite_muestra:
+                captura.extend(datos[:limite_muestra - len(captura)])
+            muestras = convertir_muestras(datos)
+            if not muestras.size:
+                continue
+            rms = float(np.sqrt(np.mean(muestras ** 2)))
+            texto = &quot;&quot;
+            if rms &gt;= RMS_MINIMO:
+                # Whisper conserva su propia detección de silencio. Quitamos el
+                # filtro previo de voz para que no descarte bloques del micrófono.
+                segmentos, _ = modelo.transcribe(
+                    preparar_voz(muestras), language=IDIOMA, beam_size=3, vad_filter=False,
+                    condition_on_previous_text=False,
+                )
+                texto = &quot; &quot;.join(segmento.text.strip() for segmento in segmentos).strip()
+            if not texto:
+                pico = 100 * float(np.max(np.abs(muestras)))
+                print(f&quot;Audio recibido ({muestras.size / FRECUENCIA:.1f} s), sin texto. &quot;
+                      f&quot;Pico: {pico:.2f} % | nivel RMS: {100 * rms:.2f} %&quot;, flush=True)
+            pedir(placa, &quot;/texto&quot;, {&quot;id&quot;: turno, &quot;texto&quot;: texto[:380]})
+            if texto:
+                print(&quot;Texto generado y recibido por la placa.&quot;, flush=True)
+        if errores:
+            raise errores[0]
+    except Exception as error:
+        error_sesion = True
+        print(f&quot;Audio o modelo: {error!r}&quot;, flush=True)
+    finally:
+        cancelar.set()
+        if captura and muestra_audio is not None:
+            try:
+                guardar_muestra(muestra_audio, captura)
+                print(f&quot;Muestra guardada: {muestra_audio.resolve()}&quot;, flush=True)
+            except FileExistsError:
+                print(&quot;La muestra ya existe. Usa otro nombre para guardar una nueva.&quot;, flush=True)
+            except OSError as error:
+                print(f&quot;No se pudo guardar la muestra: {error}&quot;, flush=True)
+        pedir(placa, &quot;/fin&quot;, {&quot;id&quot;: turno, &quot;error&quot;: int(error_sesion)})
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(&quot;--preparar-modelo&quot;, action=&quot;store_true&quot;)
+    parser.add_argument(&quot;--modelo&quot;, choices=(&quot;tiny&quot;, &quot;base&quot;), default=MODELO,
+                        help=&quot;Modelo multilingüe a usar (predeterminado: %(default)s)&quot;)
+    parser.add_argument(&quot;--ip&quot;, type=IPv4Address, help=&quot;IP que imprime la ESP32 en Monitor serie&quot;)
+    parser.add_argument(&quot;--muestra-audio&quot;, type=Path, metavar=&quot;ARCHIVO.wav&quot;,
+                        help=&quot;Al detener, guarda hasta 10 segundos de PCM para revisar el micrófono&quot;)
+    opciones = parser.parse_args()
+    if not opciones.preparar_modelo and opciones.ip is None:
+        parser.error(&quot;escribe --ip seguido de la IP que imprime tu ESP32&quot;)
+    from faster_whisper import WhisperModel
+
+    modelo = WhisperModel(opciones.modelo, device=&quot;cpu&quot;, compute_type=&quot;int8&quot;,
+                          local_files_only=not opciones.preparar_modelo)
+    if opciones.preparar_modelo:
+        print(f&quot;Modelo {opciones.modelo} preparado.&quot;)
+        return
+    placa = f&quot;http://{opciones.ip}&quot;
+    print(f&quot;Buscando la ESP32 en {placa}/&quot;, flush=True)
+    conectado = False
+    aviso_desconexion = False
+    while True:
+        try:
+            turno = pedir(placa, &quot;/trabajo&quot;).decode()
+            if not conectado:
+                print(&quot;Portal conectado. Esperando que actives la escucha.&quot;, flush=True)
+                conectado = True
+                aviso_desconexion = False
+            if turno:
+                atender(placa, modelo, turno, opciones.muestra_audio)
+        except OSError as error:
+            if not aviso_desconexion:
+                print(f&quot;No se pudo acceder a {placa}: {error}. Revisa la IP y el Wi-Fi.&quot;, flush=True)
+                aviso_desconexion = True
+            conectado = False
+        sleep(0.5)
+
+
+if __name__ == &quot;__main__&quot;:
+    try:
+        main()
+    except KeyboardInterrupt:
+        print(&quot;\nTranscriptor detenido.&quot;)
+</code></pre></div></details><details><summary>Python · requirements.txt</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>faster-whisper==1.2.1
+</code></pre></div></details>
+<p class="check"><strong>Comprobación.</strong> Habla unos 12 segundos. El texto aparece por bloques de unos 5 segundos, más el tiempo que tarde tu PC en procesarlos. Al pulsar <strong>Detener escucha</strong>, se procesa el último fragmento mientras el video sigue.</p>
+</section>
+<section id="python">
+<h2>Ejecuta el transcriptor en tu PC</h2>
+<label for="ip-placa"><strong>IP de tu ESP32</strong></label>
+<p id="ayuda-ip">En el Monitor serie a 115200, busca <code>ABRIR=</code> y pega aquí la IP o la dirección completa que aparece después. Los comandos de arranque se completarán abajo.</p>
+<input id="ip-placa" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Pega la dirección de tu placa" aria-describedby="ayuda-ip estado-ip" style="width:min(100%,27rem);padding:.6rem;font:inherit;border:1px solid #6d857a;border-radius:.3rem">
+<span id="estado-ip" role="status"></span>
+<p>Usa Python 3.11 o 3.12 y abre una terminal en la carpeta con <code>transcriptor.py</code> y <code>requirements.txt</code>. Ejecuta cada línea por separado.</p>
+<h3>Windows · PowerShell</h3>
+<p>En el Explorador, abre la carpeta, pulsa <strong>Ctrl+L</strong>, escribe <code>powershell</code> y pulsa Enter. Con <code>dir</code> puedes comprobar que están los dos archivos.</p>
+<details><summary>Preparar una vez con Internet</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe transcriptor.py --preparar-modelo</code></pre></div></details><details><summary>Arrancar con la IP real de tu ESP32</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>.\.venv\Scripts\python.exe transcriptor.py --ip IP_DE_TU_ESP32</code></pre></div></details>
+<p>Si instalaste Python 3.11, usa <code>py -3.11</code> en el primer comando.</p>
+<h3>macOS · Terminal</h3>
+<p>En Terminal escribe <code>cd</code> y un espacio, arrastra desde Finder la carpeta que contiene los dos archivos y pulsa Enter. Usa <code>ls</code> para comprobarlos.</p>
+<details><summary>Preparar una vez con Internet</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python transcriptor.py --preparar-modelo</code></pre></div></details><details><summary>Arrancar con la IP real de tu ESP32</summary><div class="code-panel">
+<div class="actions"><button type="button">Copiar código</button><span role="status"></span></div>
+<pre tabindex="0"><code>.venv/bin/python transcriptor.py --ip IP_DE_TU_ESP32</code></pre></div></details>
+<p>Si <code>python3 --version</code> muestra otra versión, usa <code>python3.12</code> o <code>python3.11</code> para crear el entorno, según lo instalado.</p>
+<p class="check"><strong>Antes de ejecutar.</strong> Completa el campo IP de tu ESP32 arriba antes de copiar el comando de arranque. Espera <strong>Modelo tiny preparado.</strong> al instalar y deja la terminal abierta al iniciar la transcripción.</p>
+</section>
+<section id="ayuda">
+<h2>Si algo falla</h2>
+<ul>
+<li><strong>Arduino no encuentra WiFi.h.</strong> Instala el paquete <strong>esp32 by Espressif Systems</strong> y selecciona <strong>XIAO_ESP32S3</strong>.</li>
+<li><strong>No aparece ABRIR=.</strong> Confirma las credenciales y que la red permita conectar la placa por 2,4 GHz.</li>
+<li><strong>Hay IP, pero la página no abre.</strong> Verifica la IP, escribe <code>http://</code> y confirma que el PC está en la red UDD. El docente debe comprobar si la red permite la comunicación directa entre dispositivos.</li>
+<li><strong>Falta model.bin.</strong> Repite la preparación con Internet y espera el mensaje de éxito. En macOS, si la descarga se queda sin avanzar, prueba <code>HF_HUB_DISABLE_XET=1 .venv/bin/python transcriptor.py --preparar-modelo</code>.</li>
+<li><strong>Escucha desactivada.</strong> Confirma que la terminal diga que el portal está conectado. Usa la misma IP en el comando y en el navegador.</li>
+<li><strong>Llega audio, pero no aparece texto.</strong> Habla a volumen normal cerca de la placa. Puedes diagnosticar con <code>--muestra-audio prueba.wav</code> al final del comando y escuchar el archivo después de detener la escucha.</li>
+</ul>
+</section>
+</main>
+<script>
+const campoIp = document.querySelector("#ip-placa");
+const estadoIp = document.querySelector("#estado-ip");
+const comandosIp = [];
+
+for (const code of document.querySelectorAll("pre code")) {
+  const comando = code.textContent;
+  if (!comando.includes("IP_DE_TU_ESP32")) continue;
+  const boton = code.closest(".code-panel").querySelector("button");
+  boton.disabled = true;
+  comandosIp.push({code, comando, boton});
+}
+
+campoIp.addEventListener("input", () => {
+  const valor = campoIp.value.split("|", 1)[0].trim().replace(/^(?:ABRIR=\s*)?(?:http:\/\/)?/i, "").replace(/\/$/, "");
+  const partes = valor.split(".");
+  const valida = partes.length === 4 && partes.every(parte => /^(0|[1-9]\d{0,2})$/.test(parte) && Number(parte) <= 255);
+  for (const {code, comando, boton} of comandosIp) {
+    code.textContent = valida ? comando.replace("IP_DE_TU_ESP32", valor) : comando;
+    boton.disabled = !valida;
+  }
+  estadoIp.textContent = valida ? "Comandos listos para copiar." : campoIp.value.trim() ? "Introduce una dirección IPv4 válida de tu placa." : "";
+});
+
+for (const button of document.querySelectorAll(".actions button")) {
+  button.addEventListener("click", async () => {
+    const panel = button.closest(".code-panel");
+    const code = panel.querySelector("code");
+    const status = panel.querySelector("[role=status]");
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      status.textContent = "Código copiado.";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = "Código seleccionado. Pulsa Ctrl+C o Cmd+C.";
+    }
+  });
+}
+</script>
+</body>
+</html>

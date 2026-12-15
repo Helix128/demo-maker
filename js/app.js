@@ -219,10 +219,11 @@ function renderTabs() {
   els.tabs.innerHTML = state.dias.map((d, i) => {
     const sel = d.id === state.current;
     const isToday = d.fecha === state.today;
+    const locked = !!state.data?.dias?.[d.id]?.locked;
     return `<button type="button" role="tab" class="tab" id="tab-${d.id}" data-day="${d.id}"
         aria-selected="${sel}" aria-controls="panel" tabindex="${sel ? 0 : -1}">
         <span class="tab-day">Día ${i + 1}</span> <span class="tab-date">${esc(shortDate(d.fecha))}</span>
-        ${isToday ? '<span class="tab-today">Hoy</span>' : ''}
+        ${isToday ? '<span class="tab-today">Hoy</span>' : ''}${locked ? '<span class="tab-lock">Pronto</span>' : ''}
       </button>`;
   }).join('');
 }
@@ -265,6 +266,9 @@ function renderDay(id, { showDefaultNotice }) {
 
   const hasBlocks = Array.isArray(dia.bloques) && dia.bloques.length;
   const hasMaterial = code.length || slides.length || others.length;
+  const locked = !!files.locked;
+  const groups = groupByBlock(id, code, slides, others);
+  const rootCode = groups.root.code, rootSlides = groups.root.slides, rootOthers = groups.root.others;
 
   els.app.innerHTML = `
     <article class="day" id="panel" role="tabpanel" aria-labelledby="tab-${id}" tabindex="-1">
@@ -278,33 +282,137 @@ function renderDay(id, { showDefaultNotice }) {
         ${hasBlocks && agenda?.beta ? '<p class="fine">Horario provisional: puede cambiar.</p>' : ''}
       </section>
 
-      ${hasMaterial ? '' : `<div class="state state-empty">${icon('code', 'state-icon')}
+      ${locked ? `<div class="state state-empty state-locked">${icon('calendar', 'state-icon')}
+        <p class="state-title">El material de este día se abre el ${esc(String(dia.nombre || shortDate(files.abre || dia.fecha)).toLowerCase())}</p>
+        <p>Cada día se habilita su material. Mientras tanto, revisa lo de los días anteriores.</p>
+      </div>` : ''}
+
+      ${groups.blocks.length ? renderBlocks(groups.blocks) : ''}
+
+      ${hasMaterial || locked ? '' : `<div class="state state-empty">${icon('code', 'state-icon')}
         <p class="state-title">Todavía no hay material para este día</p>
         <p>Tu monitor lo sube durante la clase. Recarga la página para ver si ya está.</p>
         <button type="button" class="btn btn-primary" data-reload>${icon('refresh')}<span>Recargar</span></button>
       </div>`}
 
-      ${code.length ? `<section class="block" aria-labelledby="h-code">
+      ${rootCode.length ? `<section class="block" aria-labelledby="h-code">
         <h3 class="section-title" id="h-code">${icon('code')}Código</h3>
         <p class="section-lead">Cópialo y pégalo en Arduino IDE.</p>
-        <div class="code-list">${code.map(renderCodeCard).join('')}</div>
+        <div class="code-list">${rootCode.map((f) => renderCodeCard(f, f._i)).join('')}</div>
       </section>` : ''}
 
-      ${slides.length ? `<section class="block" aria-labelledby="h-slides">
+      ${rootSlides.length ? `<section class="block" aria-labelledby="h-slides">
         <h3 class="section-title" id="h-slides">${icon('slides')}Presentaciones</h3>
-        <ul class="slide-grid">${slides.map(renderSlide).join('')}</ul>
+        <ul class="slide-grid">${rootSlides.map(renderSlide).join('')}</ul>
       </section>` : ''}
 
-      ${others.length ? `<section class="block" aria-labelledby="h-others">
+      ${rootOthers.length ? `<section class="block" aria-labelledby="h-others">
         <h3 class="section-title" id="h-others">${icon('file')}Otros archivos</h3>
-        <ul class="file-list">${others.map(renderOther).join('')}</ul>
+        <ul class="file-list">${rootOthers.map(renderOther).join('')}</ul>
       </section>` : ''}
 
       ${errors.length ? `<p class="api-errors">${icon('alert')}<span>Algunos datos no se pudieron leer: ${errors.map(esc).join('; ')}</span></p>` : ''}
     </article>`;
 
   $('[data-reload]', els.app)?.addEventListener('click', () => location.reload());
-  code.forEach((f, i) => loadCode(f, $(`[data-code="${i}"]`, els.app)));
+  code.forEach((f) => loadCode(f, $(`[data-code="${f._i}"]`, els.app)));
+}
+
+/* ---------- Material por bloque (dia-N/<bloque>/archivo) ---------- */
+
+// Los nombres de carpeta vienen sin tildes; solo para mostrar.
+const ACCENTS = {
+  diseno: 'diseño', ideacion: 'ideación', fabricacion: 'fabricación', revision: 'revisión',
+  integracion: 'integración', reflexion: 'reflexión', desafio: 'desafío', innovacion: 'innovación',
+  codigos: 'códigos', pagina: 'página', camara: 'cámara'
+};
+function pretty(text) {
+  return String(text).replace(/[A-Za-z]+/g, (w) => {
+    const a = ACCENTS[w.toLowerCase()];
+    if (!a) return w;
+    return w[0] === w[0].toUpperCase() ? a[0].toUpperCase() + a.slice(1) : a;
+  });
+}
+
+function blockOf(url) {
+  const parts = String(url || '').split('/');
+  if (parts.length < 4 || parts[0] !== 'content') return null;
+  try { return decodeURIComponent(parts[2]); } catch { return parts[2]; }
+}
+
+function parseBlock(name) {
+  const m = /^(\d+)\s+(?:(Cuerpo|Mente)\s*-\s*)?(.*?)\s*(?:\((\d{1,2})[.:](\d{2})\s*a\s*(\d{1,2})[.:](\d{2})\))?\s*$/i.exec(name);
+  if (!m) return { n: 999, track: null, title: pretty(name), hora: '' };
+  return {
+    n: +m[1],
+    track: m[2] ? m[2].toLowerCase() : null,
+    title: pretty(m[3] || name),
+    hora: m[4] ? `${m[4]}:${m[5]} a ${m[6]}:${m[7]}` : ''
+  };
+}
+
+function groupByBlock(dayId, code, slides, others) {
+  const root = { code: [], slides: [], others: [] };
+  const map = new Map();
+  const put = (kind, item, url) => {
+    const b = blockOf(url);
+    if (!b) return root[kind].push(item);
+    if (!map.has(b)) map.set(b, { name: b, ...parseBlock(b), code: [], slides: [], others: [], links: [] });
+    map.get(b)[kind].push(item);
+  };
+  code.forEach((f, i) => { f._i = i; put('code', f, f.url); });
+  slides.forEach((s) => put('slides', s, s.pdf || s.pptx));
+  others.forEach((f) => put('others', f, f.url));
+  const enlaces = state.data?.enlaces || {};
+  for (const [key, links] of Object.entries(enlaces)) {
+    const [d, ...rest] = key.split('/');
+    const b = rest.join('/');
+    if (d !== dayId || !b || !Array.isArray(links)) continue;
+    if (!map.has(b)) map.set(b, { name: b, ...parseBlock(b), code: [], slides: [], others: [], links: [] });
+    map.get(b).links.push(...links.filter((l) => l && /^https?:\/\//.test(String(l.url || ''))));
+  }
+  const blocks = [...map.values()].sort((a, b) => a.n - b.n || String(a.track).localeCompare(String(b.track)) || a.name.localeCompare(b.name, 'es'));
+  return { root, blocks };
+}
+
+function renderBlocks(blocks) {
+  const rows = [];
+  for (const b of blocks) {
+    const last = rows[rows.length - 1];
+    if (last && last[0].n === b.n && b.track && last[0].track) last.push(b);
+    else rows.push([b]);
+  }
+  return `<section class="block" aria-labelledby="h-material">
+    <h3 class="section-title" id="h-material">${icon('slides')}Material por bloque</h3>
+    <p class="section-lead">Abre la presentación y descarga los códigos de cada bloque.</p>
+    <div class="bloques">${rows.map((row) => `<div class="bloque-row${row.length > 1 ? ' is-split' : ''}">${row.map(renderBlock).join('')}</div>`).join('')}</div>
+  </section>`;
+}
+
+function renderBlock(b) {
+  const track = b.track === 'cuerpo'
+    ? `<span class="bloque-track track-cuerpo">${icon('box')}Cuerpo</span>`
+    : b.track === 'mente' ? `<span class="bloque-track track-mente">${icon('cpu')}Mente</span>` : '';
+  const items = [
+    ...b.slides.map(renderSlide),
+    ...b.others.map(renderOther),
+    ...b.links.map(renderLink)
+  ];
+  return `<article class="bloque${b.track ? ` bloque-${b.track}` : ''}">
+    <header class="bloque-head">
+      ${b.hora ? `<p class="bloque-hora">${icon('clock')}${esc(b.hora)}</p>` : ''}${track}
+      <h4 class="bloque-title">${esc(b.title)}</h4>
+    </header>
+    ${items.length ? `<ul class="bloque-items">${items.join('')}</ul>` : ''}
+    ${b.code.length ? `<div class="code-list">${b.code.map((f) => renderCodeCard(f, f._i)).join('')}</div>` : ''}
+  </article>`;
+}
+
+function renderLink(l) {
+  return `<li class="file-row">
+    <span class="file-name">${icon('link')}<span>${esc(l.titulo || l.url)}</span></span>
+    <a class="btn btn-ghost btn-sm" href="${esc(l.url)}" target="_blank" rel="noopener">${icon('external')}<span>Abrir</span></a>
+  </li>`;
 }
 
 function renderTimeline(bloques, grupos) {
@@ -412,7 +520,7 @@ async function loadCode(f, card) {
 /* ---------- Presentaciones ---------- */
 
 function renderSlide(s) {
-  const name = s.name || 'Presentación';
+  const name = pretty(s.name || 'Presentación');
   const actions = [];
   if (s.pdf) {
     if (!coarse.matches) {
@@ -434,10 +542,16 @@ function renderSlide(s) {
 }
 
 function renderOther(f) {
+  const url = String(f.url || '');
+  const name = String(f.name || f.path || 'archivo');
+  const isPage = /\.html?$/i.test(name);
+  const isZip = /\.zip$/i.test(name);
+  const label = pretty(name.replace(/\.(html?|zip)$/i, ''));
   return `<li class="file-row">
-    <span class="file-name">${icon('file')}<span>${esc(f.name || f.path || 'archivo')}</span></span>
+    <span class="file-name">${icon(isPage ? 'link' : isZip ? 'code' : 'file')}<span>${esc(label)}${isZip ? ' <small class="file-kind">ZIP</small>' : ''}</span></span>
     <span class="file-size">${esc(formatSize(f.size))}</span>
-    <a class="btn btn-ghost btn-sm" href="${esc(downloadUrl(String(f.url || '')))}" download>${icon('download')}<span>Descargar</span></a>
+    ${isPage ? `<a class="btn btn-primary btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${icon('external')}<span>Abrir página</span></a>` : ''}
+    <a class="btn btn-ghost btn-sm" href="${esc(downloadUrl(url))}" download="${esc(name)}">${icon('download')}<span>Descargar</span></a>
   </li>`;
 }
 
