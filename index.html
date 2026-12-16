@@ -9,7 +9,6 @@
   <link rel="preload" href="fonts/baloo2-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/nunito-var-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/panel.css">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -113,7 +112,7 @@
 
     <section id="recursos" class="recursos" aria-labelledby="recursos-title" hidden data-recursos>
       <div class="wrap">
-        <h2 id="recursos-title" class="section-title"><svg aria-hidden="true"><use href="#i-tool"/></svg>Recursos para instalar</h2>
+        <h2 id="recursos-title" class="section-title">Recursos para instalar</h2>
         <p class="section-lead">Todo lo que necesitas para programar tu ESP32 en tu computador.</p>
         <ul class="res-grid" data-recursos-list></ul>
       </div>
@@ -134,8 +133,8 @@
   <dialog class="pdf-dialog" aria-labelledby="pdf-title" data-pdf-dialog>
     <div class="pdf-head">
       <h2 id="pdf-title" class="pdf-title" data-pdf-title>Presentación</h2>
-      <a class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener" data-pdf-open><svg aria-hidden="true"><use href="#i-external"/></svg>Abrir en otra pestaña</a>
-      <button type="button" class="btn btn-primary btn-sm" data-pdf-close><svg aria-hidden="true"><use href="#i-x"/></svg>Cerrar</button>
+      <a class="btn btn-ghost" href="#" target="_blank" rel="noopener" data-pdf-open><svg aria-hidden="true"><use href="#i-external"/></svg>Abrir en otra pestaña</a>
+      <button type="button" class="btn btn-primary" data-pdf-close><svg aria-hidden="true"><use href="#i-x"/></svg>Cerrar</button>
     </div>
     <iframe class="pdf-frame" title="Vista previa del PDF" data-pdf-frame></iframe>
   </dialog>

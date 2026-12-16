@@ -216,6 +216,7 @@ window.addEventListener('hashchange', () => { if (state.data) route(); });
 /* ---------- Tabs ---------- */
 
 function renderTabs() {
+  els.tabs.dataset.sel = Math.max(0, state.dias.findIndex((d) => d.id === state.current));
   els.tabs.innerHTML = state.dias.map((d, i) => {
     const sel = d.id === state.current;
     const isToday = d.fecha === state.today;
@@ -261,7 +262,7 @@ function renderDay(id, { showDefaultNotice }) {
 
   const notices = [];
   if (showDefaultNotice && state.defaultNotice && id === state.defaultId) {
-    notices.push(`<p class="notice notice-start">${icon('calendar')}<span>${esc(state.defaultNotice)}</span></p>`);
+    notices.push(`<p class="notice notice-start"><span>${esc(state.defaultNotice)}</span></p>`);
   }
 
   const hasBlocks = Array.isArray(dia.bloques) && dia.bloques.length;
@@ -274,10 +275,10 @@ function renderDay(id, { showDefaultNotice }) {
     <article class="day" id="panel" role="tabpanel" aria-labelledby="tab-${id}" tabindex="-1">
       ${notices.join('')}
       <h2 class="day-title">${esc(dia.titulo || `Día ${idx + 1}`)}</h2>
-      ${dia.logro ? `<p class="goal">${icon('flag')}<span><strong>Logro del día:</strong> ${esc(dia.logro)}</span></p>` : ''}
+      ${dia.logro ? `<p class="goal"><span><strong>Logro del día:</strong> ${esc(dia.logro)}</span></p>` : ''}
 
       <section class="block" aria-labelledby="h-horario">
-        <h3 class="section-title" id="h-horario">${icon('clock')}Horario</h3>
+        <h3 class="section-title" id="h-horario">Horario</h3>
         ${hasBlocks ? renderTimeline(dia.bloques, agenda?.grupos) : '<p class="muted">Aún no está el horario de este día. Pregúntale a tu monitor.</p>'}
         ${hasBlocks && agenda?.beta ? '<p class="fine">Horario provisional: puede cambiar.</p>' : ''}
       </section>
@@ -296,18 +297,18 @@ function renderDay(id, { showDefaultNotice }) {
       </div>`}
 
       ${rootCode.length ? `<section class="block" aria-labelledby="h-code">
-        <h3 class="section-title" id="h-code">${icon('code')}Código</h3>
+        <h3 class="section-title" id="h-code">Código</h3>
         <p class="section-lead">Cópialo y pégalo en Arduino IDE.</p>
         <div class="code-list">${rootCode.map((f) => renderCodeCard(f, f._i)).join('')}</div>
       </section>` : ''}
 
       ${rootSlides.length ? `<section class="block" aria-labelledby="h-slides">
-        <h3 class="section-title" id="h-slides">${icon('slides')}Presentaciones</h3>
+        <h3 class="section-title" id="h-slides">Presentaciones</h3>
         <ul class="slide-grid">${rootSlides.map(renderSlide).join('')}</ul>
       </section>` : ''}
 
       ${rootOthers.length ? `<section class="block" aria-labelledby="h-others">
-        <h3 class="section-title" id="h-others">${icon('file')}Otros archivos</h3>
+        <h3 class="section-title" id="h-others">Otros archivos</h3>
         <ul class="file-list">${rootOthers.map(renderOther).join('')}</ul>
       </section>` : ''}
 
@@ -383,7 +384,7 @@ function renderBlocks(blocks) {
     else rows.push([b]);
   }
   return `<section class="block" aria-labelledby="h-material">
-    <h3 class="section-title" id="h-material">${icon('slides')}Material por bloque</h3>
+    <h3 class="section-title" id="h-material">Material por bloque</h3>
     <p class="section-lead">Abre la presentación y descarga los códigos de cada bloque.</p>
     <div class="bloques">${rows.map((row) => `<div class="bloque-row${row.length > 1 ? ' is-split' : ''}">${row.map(renderBlock).join('')}</div>`).join('')}</div>
   </section>`;
@@ -391,8 +392,8 @@ function renderBlocks(blocks) {
 
 function renderBlock(b) {
   const track = b.track === 'cuerpo'
-    ? `<span class="bloque-track track-cuerpo">${icon('box')}Cuerpo</span>`
-    : b.track === 'mente' ? `<span class="bloque-track track-mente">${icon('cpu')}Mente</span>` : '';
+    ? `<span class="bloque-track track-cuerpo">Cuerpo</span>`
+    : b.track === 'mente' ? `<span class="bloque-track track-mente">Mente</span>` : '';
   const items = [
     ...b.slides.map(renderSlide),
     ...b.others.map(renderOther),
@@ -400,7 +401,7 @@ function renderBlock(b) {
   ];
   return `<article class="bloque${b.track ? ` bloque-${b.track}` : ''}">
     <header class="bloque-head">
-      ${b.hora ? `<p class="bloque-hora">${icon('clock')}${esc(b.hora)}</p>` : ''}${track}
+      ${b.hora ? `<p class="bloque-hora">${esc(b.hora)}</p>` : ''}${track}
       <h4 class="bloque-title">${esc(b.title)}</h4>
     </header>
     ${items.length ? `<ul class="bloque-items">${items.join('')}</ul>` : ''}
@@ -410,8 +411,8 @@ function renderBlock(b) {
 
 function renderLink(l) {
   return `<li class="file-row">
-    <span class="file-name">${icon('link')}<span>${esc(l.titulo || l.url)}</span></span>
-    <a class="btn btn-ghost btn-sm" href="${esc(l.url)}" target="_blank" rel="noopener">${icon('external')}<span>Abrir</span></a>
+    <span class="file-name"><span>${esc(l.titulo || l.url)}</span></span>
+    <a class="btn btn-ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${icon('external')}<span>Abrir</span></a>
   </li>`;
 }
 
@@ -422,12 +423,12 @@ function renderTimeline(bloques, grupos) {
     if (b.tipo === 'split') {
       return `<li class="tl tl-split">${hora}
         <div class="split">
-          <div class="track track-cuerpo"><p class="track-name">${icon('box')}${esc(g('cuerpo', 'Cuerpo'))}</p><p class="track-text">${esc(b.cuerpo || '')}</p></div>
-          <div class="track track-mente"><p class="track-name">${icon('cpu')}${esc(g('mente', 'Mente'))}</p><p class="track-text">${esc(b.mente || '')}</p></div>
+          <div class="track track-cuerpo"><p class="track-name">${esc(g('cuerpo', 'Cuerpo'))}</p><p class="track-text">${esc(b.cuerpo || '')}</p></div>
+          <div class="track track-mente"><p class="track-name">${esc(g('mente', 'Mente'))}</p><p class="track-text">${esc(b.mente || '')}</p></div>
         </div></li>`;
     }
     if (b.tipo === 'pausa') {
-      return `<li class="tl tl-pausa">${hora}<p class="tl-text">${icon('lunch')}${esc(b.juntos || 'Almuerzo')}</p></li>`;
+      return `<li class="tl tl-pausa">${hora}<p class="tl-text">${esc(b.juntos || 'Almuerzo')}</p></li>`;
     }
     return `<li class="tl tl-juntos">${hora}<p class="tl-text"><span class="tl-tag">Todos juntos</span>${esc(b.juntos || '')}</p></li>`;
   }).join('')}</ol>`;
@@ -440,7 +441,7 @@ function renderCodeCard(f, i) {
   return `<article class="code-card" data-code="${i}">
     <header class="code-head">
       <div class="code-meta">
-        <h4 class="code-name">${icon('file')}<span>${esc(f.name || f.path || 'archivo')}</span></h4>
+        <h4 class="code-name"><span>${esc(f.name || f.path || 'archivo')}</span></h4>
         <p class="code-size">${esc(formatSize(f.size))}${subPath(f) ? ` <span class="code-path">${esc(subPath(f))}</span>` : ''}</p>
       </div>
       <div class="code-actions">
@@ -535,7 +536,7 @@ function renderSlide(s) {
     actions.push(`<a class="btn btn-ghost" href="${esc(downloadUrl(s.pptx))}" download>${icon('download')}<span>Descargar PPTX</span></a>`);
   }
   return `<li class="slide-card">
-    <h4 class="slide-name">${icon('slides')}<span>${esc(name)}</span></h4>
+    <h4 class="slide-name"><span>${esc(name)}</span></h4>
     ${s.pdf ? '' : '<p class="muted">Sin vista previa. Descarga el PPTX para verlo.</p>'}
     <div class="slide-actions">${actions.join('')}</div>
   </li>`;
@@ -548,10 +549,10 @@ function renderOther(f) {
   const isZip = /\.zip$/i.test(name);
   const label = pretty(name.replace(/\.(html?|zip)$/i, ''));
   return `<li class="file-row">
-    <span class="file-name">${icon(isPage ? 'link' : isZip ? 'code' : 'file')}<span>${esc(label)}${isZip ? ' <small class="file-kind">ZIP</small>' : ''}</span></span>
+    <span class="file-name"><span>${esc(label)}${isZip ? ' <small class="file-kind">ZIP</small>' : ''}</span></span>
     <span class="file-size">${esc(formatSize(f.size))}</span>
-    ${isPage ? `<a class="btn btn-primary btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${icon('external')}<span>Abrir página</span></a>` : ''}
-    <a class="btn btn-ghost btn-sm" href="${esc(downloadUrl(url))}" download="${esc(name)}">${icon('download')}<span>Descargar</span></a>
+    ${isPage ? `<a class="btn btn-primary" href="${esc(url)}" target="_blank" rel="noopener">${icon('external')}<span>Abrir página</span></a>` : ''}
+    <a class="btn btn-ghost" href="${esc(downloadUrl(url))}" download="${esc(name)}">${icon('download')}<span>Descargar</span></a>
   </li>`;
 }
 
@@ -594,7 +595,7 @@ function renderRecursos(list) {
       actions.push(`<a class="btn ${cls}" href="${esc(r.url)}" target="_blank" rel="noopener">${icon(r.tipo === 'descarga' ? 'download' : 'external')}<span>${label}</span></a>`);
     }
     return `<li class="res-card">
-      <h3 class="res-title">${icon(r.tipo === 'copiar' ? 'copy' : r.tipo === 'descarga' ? 'download' : 'link')}<span>${esc(r.titulo || r.url || '')}</span></h3>
+      <h3 class="res-title"><span>${esc(r.titulo || r.url || '')}</span></h3>
       ${r.descripcion ? `<p class="res-desc">${esc(r.descripcion)}</p>` : ''}
       ${r.tipo === 'copiar' && r.valor ? `<code class="res-value">${esc(r.valor)}</code>` : ''}
       <div class="res-actions">${actions.join('')}</div>
